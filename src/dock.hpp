@@ -47,6 +47,9 @@ private:
 	void waitReady();
 	void fillOBS(const QJsonObject &ingest);
 	void stopChannel();
+	void stopClicked();
+	void refreshStatus();
+	void showChannelState(const QJsonObject &c);
 	void addOverlay();
 	void openChat();
 
@@ -68,6 +71,12 @@ private:
 	QCheckBox *stopWithStream;
 	QPushButton *overlayButton, *chatButton, *signOutButton;
 	QLabel *status;
+	// channelState: the chosen channel's own state at Powrstream (refreshed by statusTimer).
+	QLabel *channelState;
+	QTimer statusTimer;
+	QString lastState; // observedState: stopped, starting, running, stopping, error
+	// stopping: a stop was asked for and the channel has not stopped yet.
+	bool stopping = false;
 
 	QTimer poll;
 	QDateTime pollUntil;
