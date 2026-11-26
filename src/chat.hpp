@@ -38,6 +38,7 @@ private:
 	void render();
 	void send();
 	void loadImage(const QString &url);
+	QString platformTag(const QString &platform);
 
 	PowrstreamApi *api;
 	QString channel;

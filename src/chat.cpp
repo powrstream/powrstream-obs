@@ -100,8 +100,20 @@ void ChatView::poll()
 	});
 }
 
-static QString platformTag(const QString &p)
+// The platforms with an icon in the app (base + /destinations/{platform}.svg), as the overlay uses them.
+static const char *kIcons[] = {"youtube", "twitch", "facebook", "telegram"};
+
+QString ChatView::platformTag(const QString &p)
 {
+	for (const char *i : kIcons) {
+		if (p != QLatin1String(i))
+			continue;
+		const QString url = api->base + QStringLiteral("/destinations/") + p + QStringLiteral(".svg");
+		if (loaded.contains(url))
+			return QStringLiteral("<img src=\"%1\" width=\"16\" height=\"16\" title=\"%2\"> ").arg(url.toHtmlEscaped(), p.toHtmlEscaped());
+		loadImage(url); // shown as a label until it arrives
+		break;
+	}
 	struct Tag {
 		const char *id, *label, *color;
 	};
@@ -162,7 +174,12 @@ void ChatView::loadImage(const QString &url)
 		reply->deleteLater();
 		loading.remove(url);
 		QImage img;
-		if (reply->error() == QNetworkReply::NoError && img.loadFromData(reply->readAll())) {
+		// SVG icons are drawn at 32 px (sharp at the 16 px shown, on high-DPI screens too).
+		const QByteArray data = reply->readAll();
+		const bool svg = url.endsWith(QLatin1String(".svg"));
+		if (svg && img.loadFromData(data, "SVG"))
+			img = img.scaled(32, 32, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+		if (reply->error() == QNetworkReply::NoError && (!img.isNull() || img.loadFromData(data))) {
 			view->document()->addResource(QTextDocument::ImageResource, QUrl(url), img);
 			loaded.insert(url);
 			render();
