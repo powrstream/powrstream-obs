@@ -89,4 +89,9 @@ private:
 	// readyAt: when the channel was last seen ready and OBS's settings filled for it.
 	QDateTime readyAt;
 	QString readyChannel;
+	// filledServer: the server the plugin last put in OBS's stream settings (OBS does not keep the service's name, so
+	// this is how the plugin knows OBS streams to Powrstream).
+	QString filledServer;
+	// startGeneration: guards the "OBS did not start" timeout of one Go live.
+	int startGeneration = 0;
 };

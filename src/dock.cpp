@@ -176,6 +176,7 @@ void PowrstreamDock::load()
 	api.tokens.refresh = QString::fromUtf8(obs_data_get_string(d, "refresh"));
 	api.tokens.account = QString::fromUtf8(obs_data_get_string(d, "account"));
 	readyChannel = QString::fromUtf8(obs_data_get_string(d, "channel"));
+	filledServer = QString::fromUtf8(obs_data_get_string(d, "filled_server"));
 	if (obs_data_has_user_value(d, "stop_with_stream"))
 		stopWithStream->setChecked(obs_data_get_bool(d, "stop_with_stream"));
 	obs_data_release(d);
@@ -189,6 +190,7 @@ void PowrstreamDock::save()
 	obs_data_set_string(d, "account", api.tokens.account.toUtf8().constData());
 	obs_data_set_string(d, "channel", channelID().toUtf8().constData());
 	obs_data_set_bool(d, "stop_with_stream", stopWithStream->isChecked());
+	obs_data_set_string(d, "filled_server", filledServer.toUtf8().constData());
 	char *dir = obs_module_config_path("");
 	os_mkdirs(dir);
 	bfree(dir);
@@ -204,7 +206,7 @@ void PowrstreamDock::showState()
 	const bool picked = !channelID().isEmpty();
 	// One start or stop at a time: Go live waits while the channel is stopping (or a stop was asked for).
 	const bool transitioning = goingLive || stopping || lastState == QLatin1String("stopping");
-	liveButton->setEnabled(picked && !transitioning);
+	liveButton->setEnabled(picked && !transitioning && !obs_frontend_streaming_active());
 	liveButton->setText(goingLive ? QStringLiteral("Starting…") : QStringLiteral("Go live"));
 	pageButton->setEnabled(picked);
 	overlayButton->setEnabled(picked);
@@ -229,7 +231,15 @@ QString PowrstreamDock::channelID() const
 bool PowrstreamDock::usingOurService() const
 {
 	obs_service_t *svc = obs_frontend_get_streaming_service();
-	return svc && strcmp(obs_service_get_name(svc), kServiceName) == 0;
+	if (!svc)
+		return false;
+	if (strcmp(obs_service_get_name(svc), kServiceName) == 0)
+		return true;
+	// After a restart OBS names the service "default_service": recognise the server the plugin filled in.
+	obs_data_t *s = obs_service_get_settings(svc);
+	const QString server = QString::fromUtf8(obs_data_get_string(s, "server"));
+	obs_data_release(s);
+	return !filledServer.isEmpty() && server == filledServer;
 }
 
 // ---- signing in ------------------------------------------------------------------------------
@@ -323,6 +333,10 @@ void PowrstreamDock::goLive()
 		setStatus(QStringLiteral("The channel is stopping: go live again once it has stopped."), true);
 		return;
 	}
+	if (obs_frontend_streaming_active()) {
+		setStatus(QStringLiteral("OBS is already streaming."));
+		return;
+	}
 	goingLive = true;
 	showState();
 	setStatus(QStringLiteral("Checking the channel…"));
@@ -386,7 +400,8 @@ void PowrstreamDock::waitReady()
 			setStatus(QStringLiteral("The channel could not start: %1").arg(c.value("session").toObject().value("detail").toString(state)), true);
 			return;
 		}
-		if (!c.value("session").toObject().value("ingestReady").toBool()) {
+		// Ready means running: the ingest address appears before the encoder takes video (AWS refuses it until then).
+		if (state != QLatin1String("running") || !c.value("session").toObject().value("ingestReady").toBool()) {
 			setStatus(QStringLiteral("Starting your Powrstream channel… (%1)").arg(state));
 			return;
 		}
@@ -401,8 +416,18 @@ void PowrstreamDock::waitReady()
 			fillOBS(doc.object());
 			readyAt = QDateTime::currentDateTime();
 			readyChannel = id;
+			save();
 			setStatus(QStringLiteral("Going live…"));
+			const int gen = ++startGeneration;
 			obs_frontend_streaming_start();
+			// If OBS neither starts nor stops within a minute, let the user try again.
+			QTimer::singleShot(60000, this, [this, gen]() {
+				if (goingLive && gen == startGeneration && !obs_frontend_streaming_active()) {
+					goingLive = false;
+					setStatus(QStringLiteral("OBS did not start streaming. Try again."), true);
+					showState();
+				}
+			});
 		});
 	});
 }
@@ -419,6 +444,7 @@ void PowrstreamDock::fillOBS(const QJsonObject &ing)
 		serverURL = urls.first().toString();
 		key.clear();
 	}
+	filledServer = serverURL;
 	obs_data_t *settings = obs_data_create();
 	obs_data_set_string(settings, "server", serverURL.toUtf8().constData());
 	obs_data_set_string(settings, "key", key.toUtf8().constData());
@@ -546,8 +572,10 @@ void PowrstreamDock::frontendEvent(enum obs_frontend_event event)
 			break;
 		}
 		if (!goingLive && api.signedIn() && usingOurService() && !channelID().isEmpty() &&
-		    !(readyChannel == channelID() && readyAt.isValid() && readyAt.secsTo(QDateTime::currentDateTime()) < 600)) {
+		    !(lastState == QLatin1String("running") && readyChannel == channelID() && readyAt.isValid() &&
+		      readyAt.secsTo(QDateTime::currentDateTime()) < 600)) {
 			heldStart = true;
+			setStatus(QStringLiteral("Starting the Powrstream channel first; OBS starts streaming once it is live."));
 			QTimer::singleShot(0, this, [this]() {
 				obs_frontend_streaming_stop();
 				goLive();
@@ -565,8 +593,15 @@ void PowrstreamDock::frontendEvent(enum obs_frontend_event event)
 			heldStart = false; // our own hold, not a stop
 			break;
 		}
-		if (goingLive || exiting)
+		if (exiting)
 			break;
+		if (goingLive) {
+			// OBS stopped while the plugin was starting it: the connection failed (OBS says why).
+			goingLive = false;
+			setStatus(QStringLiteral("OBS could not connect to the channel. Wait until it shows Live, then try again."), true);
+			showState();
+			break;
+		}
 		if (stopWithStream->isChecked() && api.signedIn() && usingOurService())
 			stopChannel();
 		showState();
