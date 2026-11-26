@@ -241,7 +241,7 @@ void PowrstreamDock::loadChannels()
 		who->setText(QStringLiteral("Signed in as %1%2")
 				     .arg(s.value("user").toObject().value("email").toString(), account.isEmpty() ? QString() : QStringLiteral(", account %1").arg(account)));
 	});
-	api.call("GET", "/api/v1/channels?accountId=" + api.tokens.account, {}, [this](int code, const QJsonDocument &doc, const QString &err) {
+	api.call("GET", "/api/v1/channels?account=" + api.tokens.account, {}, [this](int code, const QJsonDocument &doc, const QString &err) {
 		if (code != 200) {
 			setStatus(err, true);
 			return;
