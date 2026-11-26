@@ -35,6 +35,7 @@ bool BrowserSignIn::start(const QString &base)
 	cancel();
 	if (!server.listen(QHostAddress::LocalHost, 0))
 		return false;
+	answered = false;
 	verifier = randomString(48);
 	state = randomString(16);
 	redirect = QStringLiteral("http://127.0.0.1:%1/callback").arg(server.serverPort());
@@ -96,12 +97,17 @@ void BrowserSignIn::onConnection()
 				return;
 			}
 			const QUrlQuery q(url);
+			if (answered) {
+				answer(s, true, QStringLiteral("Go back to OBS: the Powrstream dock is signed in. You can close this tab."));
+				return;
+			}
 			if (q.queryItemValue("state") != state) {
 				answer(s, false, QStringLiteral("This answer is not for this sign-in. Start again from OBS."));
 				return;
 			}
 			const QString err = q.queryItemValue("error");
 			const QString c = q.queryItemValue("code");
+			answered = true;
 			cancel();
 			if (!err.isEmpty() || c.isEmpty()) {
 				answer(s, false, QStringLiteral("The connection was cancelled. You can close this tab and try again from OBS."));

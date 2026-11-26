@@ -34,4 +34,6 @@ private:
 
 	QTcpServer server;
 	QString verifier, state, redirect;
+	// answered: the browser's answer was taken (a second request, or a split read, is ignored).
+	bool answered = false;
 };
