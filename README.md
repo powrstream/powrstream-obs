@@ -42,7 +42,24 @@ cmake --preset windows-x64      # or macos, ubuntu-x86_64
 cmake --build --preset windows-x64
 ```
 
-GitHub Actions builds the Windows and macOS packages on each tag (`.github/workflows`).
+**On Ubuntu, with OBS from the official PPA:**
+
+```
+sudo apt install cmake ninja-build g++ qt6-base-dev libqt6svg6
+cmake -S . -B build_x86_64 -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -Dlibobs_DIR=/usr/lib/x86_64-linux-gnu/cmake/libobs \
+  -Dobs-frontend-api_DIR=/usr/lib/x86_64-linux-gnu/cmake/obs-frontend-api
+cmake --build build_x86_64
+P=~/.config/obs-studio/plugins/powrstream-obs
+mkdir -p $P/bin/64bit $P/data && cp -r data/* $P/data/
+install -m 755 build_x86_64/powrstream-obs.so $P/bin/64bit/powrstream-obs.so
+```
+
+- **Installing:** use `install`, not `cp`. `cp` writes into the file OBS has loaded and crashes a running OBS.
+- **The `-D…_DIR` options** are needed only when an old OBS build left files in `/usr/local/lib/cmake`.
+
+**GitHub Actions** builds Windows, macOS and Ubuntu packages on each push to `main`, and creates a release with them
+for a version tag such as `0.1.0` (`.github/workflows`).
 
 ## Licence
 
