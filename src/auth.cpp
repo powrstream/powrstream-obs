@@ -40,14 +40,12 @@ bool BrowserSignIn::start(const QString &base)
 	redirect = QStringLiteral("http://127.0.0.1:%1/callback").arg(server.serverPort());
 	const QByteArray challenge =
 		QCryptographicHash::hash(verifier.toLatin1(), QCryptographicHash::Sha256).toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals);
-	QUrl url(base + QStringLiteral("/connect"));
-	QUrlQuery q;
-	q.addQueryItem("client_id", "obs");
-	q.addQueryItem("redirect_uri", redirect);
-	q.addQueryItem("code_challenge", QString::fromLatin1(challenge));
-	q.addQueryItem("code_challenge_method", "S256");
-	q.addQueryItem("state", state);
-	url.setQuery(q);
+	// Every value fully percent-encoded: proxies' "common exploits" rules reject a query with "=http://" in it (the
+	// loopback redirect), and http%3A%2F%2F… means the same.
+	auto enc = [](const QString &v) { return QString::fromLatin1(QUrl::toPercentEncoding(v)); };
+	const QString query = QStringLiteral("client_id=obs&redirect_uri=%1&code_challenge=%2&code_challenge_method=S256&state=%3")
+				      .arg(enc(redirect), enc(QString::fromLatin1(challenge)), enc(state));
+	const QUrl url = QUrl::fromEncoded((base + QStringLiteral("/connect?") + query).toUtf8(), QUrl::StrictMode);
 	QDesktopServices::openUrl(url);
 	// Give up after 15 minutes (the consent page keeps the request 30).
 	QTimer::singleShot(15 * 60 * 1000, this, [this]() {
