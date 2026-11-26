@@ -20,10 +20,22 @@ OBS_MODULE_AUTHOR("Powrstream")
 
 static PowrstreamDock *dock = nullptr;
 
+static void removeDock()
+{
+	if (!dock)
+		return;
+	// The dock's code lives in this module: remove it (OBS deletes the widget) while the window still exists,
+	// before OBS unloads the module, or a late window event calls into unloaded code.
+	dock = nullptr;
+	obs_frontend_remove_dock("powrstream");
+}
+
 static void onEvent(enum obs_frontend_event event, void *)
 {
 	if (dock)
 		dock->frontendEvent(event);
+	if (event == OBS_FRONTEND_EVENT_EXIT)
+		removeDock();
 }
 
 const char *obs_module_name(void)
@@ -54,6 +66,6 @@ bool obs_module_load(void)
 void obs_module_unload(void)
 {
 	obs_frontend_remove_event_callback(onEvent, nullptr);
-	dock = nullptr; // owned by OBS's main window
+	removeDock();
 	obs_log(LOG_INFO, "unloaded");
 }

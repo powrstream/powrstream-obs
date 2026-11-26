@@ -75,6 +75,8 @@ private:
 	bool goingLive = false;
 	// heldStart: OBS's Start Streaming was held to start the channel first (its "stopped" is not a stop).
 	bool heldStart = false;
+	// exiting: OBS is closing (no more requests).
+	bool exiting = false;
 	// readyAt: when the channel was last seen ready and OBS's settings filled for it.
 	QDateTime readyAt;
 	QString readyChannel;

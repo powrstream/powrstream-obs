@@ -145,7 +145,9 @@ PowrstreamDock::PowrstreamDock(QWidget *parent) : QWidget(parent)
 
 PowrstreamDock::~PowrstreamDock()
 {
-	save();
+	// Saved on every change and on exit: nothing of OBS is called while the dock is destroyed.
+	poll.stop();
+	browser.cancel();
 }
 
 // ---- settings (the module's config folder) -------------------------------------------------
@@ -443,13 +445,16 @@ void PowrstreamDock::frontendEvent(enum obs_frontend_event event)
 			heldStart = false; // our own hold, not a stop
 			break;
 		}
-		if (goingLive)
+		if (goingLive || exiting)
 			break;
 		if (stopWithStream->isChecked() && api.signedIn() && usingOurService())
 			stopChannel();
 		showState();
 		break;
 	case OBS_FRONTEND_EVENT_EXIT:
+		exiting = true;
+		poll.stop();
+		browser.cancel();
 		save();
 		break;
 	default:
