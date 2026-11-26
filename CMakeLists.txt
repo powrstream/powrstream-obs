@@ -34,6 +34,6 @@ if(ENABLE_QT)
   )
 endif()
 
-target_sources(${CMAKE_PROJECT_NAME} PRIVATE src/plugin-main.cpp src/api.cpp src/auth.cpp src/dock.cpp src/api.hpp src/auth.hpp src/dock.hpp)
+target_sources(${CMAKE_PROJECT_NAME} PRIVATE src/plugin-main.cpp src/api.cpp src/auth.cpp src/dock.cpp src/chat.cpp src/chat.hpp src/api.hpp src/auth.hpp src/dock.hpp)
 
 set_target_properties_plugin(${CMAKE_PROJECT_NAME} PROPERTIES OUTPUT_NAME ${_name})

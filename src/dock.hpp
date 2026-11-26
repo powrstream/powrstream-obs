@@ -10,6 +10,7 @@ version. See LICENSE.
 
 #include "api.hpp"
 #include "auth.hpp"
+#include "chat.hpp"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -71,6 +72,7 @@ private:
 	QCheckBox *stopWithStream;
 	QPushButton *overlayButton, *chatButton, *signOutButton;
 	QLabel *status;
+	ChatView *chat;
 	// channelState: the chosen channel's own state at Powrstream (refreshed by statusTimer).
 	QLabel *channelState;
 	QTimer statusTimer;

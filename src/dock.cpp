@@ -98,10 +98,12 @@ PowrstreamDock::PowrstreamDock(QWidget *parent) : QWidget(parent)
 	row4->addWidget(overlayButton);
 	row4->addWidget(chatButton);
 	il->addLayout(row4);
+	// The channel's chat, at the bottom (it takes the room left).
+	chat = new ChatView(&api, in);
+	il->addWidget(chat, 1);
 	signOutButton = new QPushButton(QStringLiteral("Sign out"), in);
 	signOutButton->setFlat(true);
 	il->addWidget(signOutButton);
-	il->addStretch();
 	pages->addWidget(in);
 
 	status = new QLabel(this);
@@ -119,6 +121,7 @@ PowrstreamDock::PowrstreamDock(QWidget *parent) : QWidget(parent)
 	connect(signOutButton, &QPushButton::clicked, this, [this]() { api.signOut(); });
 	connect(channels, &QComboBox::currentIndexChanged, this, [this]() {
 		save();
+		chat->setChannel(channelID());
 		lastState.clear();
 		channelState->clear();
 		refreshStatus();
@@ -288,6 +291,7 @@ void PowrstreamDock::loadChannels()
 		setStatus(channels->count() == 0 ? QStringLiteral("No channels yet: create one.") : QString());
 		save();
 		showState();
+		chat->setChannel(channelID());
 		refreshStatus();
 	});
 }
@@ -536,6 +540,7 @@ void PowrstreamDock::showChannelState(const QJsonObject &c)
 	if (!problem.isEmpty())
 		text += QStringLiteral("<br><span style='color:#e5534b'>") + problem.toHtmlEscaped() + QStringLiteral("</span>");
 	channelState->setText(text);
+	chat->setRunning(state == QLatin1String("running") || state == QLatin1String("starting"));
 	// The channel's name in the list carries its state too.
 	const int i = channels->findData(c.value("id").toString());
 	if (i >= 0)
