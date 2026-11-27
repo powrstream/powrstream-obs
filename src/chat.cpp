@@ -7,10 +7,10 @@ License as published by the Free Software Foundation; either version 2 of the Li
 version. See LICENSE.
 */
 #include "chat.hpp"
+#include "http.hpp"
 
 #include <QHBoxLayout>
 #include <QImage>
-#include <QNetworkReply>
 #include <QScrollBar>
 #include <QTextDocument>
 #include <QUrl>
@@ -182,17 +182,13 @@ void ChatView::loadImage(const QString &url)
 	if (loading.contains(url) || loaded.contains(url))
 		return;
 	loading.insert(url);
-	QNetworkReply *reply = images.get(QNetworkRequest(QUrl(url)));
-	connect(reply, &QNetworkReply::finished, this, [this, reply, url]() {
-		reply->deleteLater();
+	httpRequest(this, "GET", url, {}, {}, [this, url](const HttpResponse &r) {
 		loading.remove(url);
 		QImage img;
 		// SVG icons are drawn at 32 px (sharp at the 16 px shown, on high-DPI screens too).
-		const QByteArray data = reply->readAll();
-		const bool svg = url.endsWith(QLatin1String(".svg"));
-		if (svg && img.loadFromData(data, "SVG"))
+		if (r.status == 200 && url.endsWith(QLatin1String(".svg")) && img.loadFromData(r.body, "SVG"))
 			img = img.scaled(32, 32, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-		if (reply->error() == QNetworkReply::NoError && (!img.isNull() || img.loadFromData(data))) {
+		if (r.status == 200 && (!img.isNull() || img.loadFromData(r.body))) {
 			view->document()->addResource(QTextDocument::ImageResource, QUrl(url), img);
 			loaded.insert(url);
 			render();

@@ -10,7 +10,6 @@ version. See LICENSE.
 
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QNetworkAccessManager>
 #include <QObject>
 #include <QString>
 
@@ -57,8 +56,6 @@ private:
 	void send(const QString &method, const QString &path, const QJsonObject &body, bool retried, Done done);
 	void refresh(std::function<void(bool)> done);
 	void tokenRequest(const QJsonObject &body, std::function<void(bool, QString)> done);
-
-	QNetworkAccessManager net;
 };
 
 // errorText is the API's error message, or a fallback.

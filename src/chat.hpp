@@ -14,7 +14,6 @@ version. See LICENSE.
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLineEdit>
-#include <QNetworkAccessManager>
 #include <QPushButton>
 #include <QSet>
 #include <QTextBrowser>
@@ -50,6 +49,5 @@ private:
 	bool busy = false;
 	bool canSend = false;
 	QList<QJsonObject> messages;
-	QNetworkAccessManager images;
 	QSet<QString> loading, loaded;
 };

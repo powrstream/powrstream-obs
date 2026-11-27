@@ -7,6 +7,7 @@ License as published by the Free Software Foundation; either version 2 of the Li
 version. See LICENSE.
 */
 #include "dock.hpp"
+#include "http.hpp"
 
 #include <QMainWindow>
 
@@ -50,6 +51,7 @@ const char *obs_module_description(void)
 
 bool obs_module_load(void)
 {
+	httpStart();
 	auto *main = static_cast<QMainWindow *>(obs_frontend_get_main_window());
 	dock = new PowrstreamDock(main);
 	if (!obs_frontend_add_dock_by_id("powrstream", obs_module_text("Powrstream"), dock)) {
@@ -67,5 +69,6 @@ void obs_module_unload(void)
 {
 	obs_frontend_remove_event_callback(onEvent, nullptr);
 	removeDock();
+	httpStop();
 	obs_log(LOG_INFO, "unloaded");
 }
