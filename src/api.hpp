@@ -43,7 +43,8 @@ public:
 	void call(const QString &method, const QString &path, const QJsonObject &body, Done done);
 
 	// exchange turns the browser's code into tokens (PKCE).
-	void exchange(const QString &code, const QString &verifier, const QString &redirect, std::function<void(bool, QString)> done);
+	void exchange(const QString &code, const QString &verifier, const QString &redirect,
+		      std::function<void(bool, QString)> done);
 
 	// signOut revokes the sign-in at Powrstream and forgets the tokens.
 	void signOut();

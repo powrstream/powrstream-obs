@@ -70,34 +70,37 @@ void ChatView::poll()
 		return;
 	busy = true;
 	const QString id = channel;
-	api->call("GET", "/api/v1/channels/" + id + "/chat", {}, [this, id](int code, const QJsonDocument &doc, const QString &) {
-		if (code == 200 && id == channel) {
-			bool open = false;
-			for (const QJsonValue &v : doc.object().value("sessions").toArray())
-				open = open || v.toObject().value("open").toBool();
-			canSend = doc.object().value("canSend").toBool() && open;
-			input->setEnabled(canSend);
-			sendButton->setEnabled(canSend);
-			input->setPlaceholderText(canSend ? QStringLiteral("Write to your viewers")
-							  : QStringLiteral("You can answer while the channel runs"));
-		}
-		api->call("GET", QStringLiteral("/api/v1/channels/%1/chat/messages?after=%2").arg(id).arg(cursor), {},
-			  [this, id](int code, const QJsonDocument &doc, const QString &) {
-				  busy = false;
-				  if (code != 200 || id != channel)
-					  return;
-				  const QJsonObject o = doc.object();
-				  const QJsonArray list = o.value("messages").toArray();
-				  if (list.isEmpty())
-					  return;
-				  for (const QJsonValue &v : list)
-					  messages.append(v.toObject());
-				  while (messages.size() > kKeep)
-					  messages.removeFirst();
-				  cursor = qMax(cursor, qint64(o.value("cursor").toDouble()));
-				  render();
-			  });
-	});
+	api->call("GET", "/api/v1/channels/" + id + "/chat", {},
+		  [this, id](int code, const QJsonDocument &doc, const QString &) {
+			  if (code == 200 && id == channel) {
+				  bool open = false;
+				  for (const QJsonValue v : doc.object().value("sessions").toArray())
+					  open = open || v.toObject().value("open").toBool();
+				  canSend = doc.object().value("canSend").toBool() && open;
+				  input->setEnabled(canSend);
+				  sendButton->setEnabled(canSend);
+				  input->setPlaceholderText(
+					  canSend ? QStringLiteral("Write to your viewers")
+						  : QStringLiteral("You can answer while the channel runs"));
+			  }
+			  api->call("GET",
+				    QStringLiteral("/api/v1/channels/%1/chat/messages?after=%2").arg(id).arg(cursor),
+				    {}, [this, id](int code, const QJsonDocument &doc, const QString &) {
+					    busy = false;
+					    if (code != 200 || id != channel)
+						    return;
+					    const QJsonObject o = doc.object();
+					    const QJsonArray list = o.value("messages").toArray();
+					    if (list.isEmpty())
+						    return;
+					    for (const QJsonValue v : list)
+						    messages.append(v.toObject());
+					    while (messages.size() > kKeep)
+						    messages.removeFirst();
+					    cursor = qMax(cursor, qint64(o.value("cursor").toDouble()));
+					    render();
+				    });
+		  });
 }
 
 // The platforms with an icon in the app (base + /destinations/{platform}.svg), as the overlay uses them.
@@ -110,14 +113,18 @@ QString ChatView::platformTag(const QString &p)
 			continue;
 		const QString url = api->base + QStringLiteral("/destinations/") + p + QStringLiteral(".svg");
 		if (loaded.contains(url))
-			return QStringLiteral("<img src=\"%1\" width=\"16\" height=\"16\" title=\"%2\"> ").arg(url.toHtmlEscaped(), p.toHtmlEscaped());
+			return QStringLiteral("<img src=\"%1\" width=\"16\" height=\"16\" title=\"%2\"> ")
+				.arg(url.toHtmlEscaped(), p.toHtmlEscaped());
 		loadImage(url); // shown as a label until it arrives
 		break;
 	}
 	struct Tag {
 		const char *id, *label, *color;
 	};
-	static const Tag tags[] = {{"twitch", "TW", "#9146FF"}, {"youtube", "YT", "#FF0033"}, {"kick", "KI", "#53FC18"}, {"facebook", "FB", "#1877F2"}};
+	static const Tag tags[] = {{"twitch", "TW", "#9146FF"},
+				   {"youtube", "YT", "#FF0033"},
+				   {"kick", "KI", "#53FC18"},
+				   {"facebook", "FB", "#1877F2"}};
 	for (const auto &t : tags)
 		if (p == QLatin1String(t.id))
 			return QStringLiteral("<span style='color:%1;font-weight:700'>%2</span> ").arg(t.color, t.label);
@@ -139,12 +146,15 @@ void ChatView::render()
 		if (parts.isEmpty()) {
 			body = m.value("text").toString().toHtmlEscaped();
 		} else {
-			for (const QJsonValue &pv : parts) {
+			for (const QJsonValue pv : parts) {
 				const QJsonObject p = pv.toObject();
 				const QString url = p.value("url").toString();
-				if (p.value("type").toString() == QLatin1String("emote") && url.startsWith(QLatin1String("https://static-cdn.jtvnw.net/"))) {
+				if (p.value("type").toString() == QLatin1String("emote") &&
+				    url.startsWith(QLatin1String("https://static-cdn.jtvnw.net/"))) {
 					if (loaded.contains(url)) {
-						body += QStringLiteral("<img src=\"%1\" height=\"22\" title=\"%2\">").arg(url.toHtmlEscaped(), p.value("text").toString().toHtmlEscaped());
+						body += QStringLiteral("<img src=\"%1\" height=\"22\" title=\"%2\">")
+								.arg(url.toHtmlEscaped(),
+								     p.value("text").toString().toHtmlEscaped());
 					} else {
 						loadImage(url);
 						body += p.value("text").toString().toHtmlEscaped();
@@ -156,7 +166,10 @@ void ChatView::render()
 		}
 		html += QStringLiteral("<div style='margin:2px 0'>%1<b%2>%3</b>%4: %5</div>")
 				.arg(platformTag(m.value("platform").toString()),
-				     color.startsWith('#') ? QStringLiteral(" style='color:%1'").arg(color.toHtmlEscaped()) : QString(), name.toHtmlEscaped(),
+				     color.startsWith('#')
+					     ? QStringLiteral(" style='color:%1'").arg(color.toHtmlEscaped())
+					     : QString(),
+				     name.toHtmlEscaped(),
 				     m.value("ours").toBool() ? QStringLiteral(" <i>(you)</i>") : QString(), body);
 	}
 	view->setHtml(html);
@@ -203,14 +216,16 @@ void ChatView::send()
 			  }
 			  QStringList problems;
 			  bool sent = false;
-			  for (const QJsonValue &v : doc.object().value("results").toArray()) {
+			  for (const QJsonValue v : doc.object().value("results").toArray()) {
 				  const QJsonObject r = v.toObject();
 				  if (r.value("status").toString() == QLatin1String("sent"))
 					  sent = true;
 				  else
-					  problems << r.value("label").toString() + ": " + r.value("error").toString(r.value("status").toString());
+					  problems << r.value("label").toString() + ": " +
+							      r.value("error").toString(r.value("status").toString());
 			  }
-			  input->setStyleSheet(problems.isEmpty() ? QString() : QStringLiteral("border:1px solid #d29922"));
+			  input->setStyleSheet(problems.isEmpty() ? QString()
+								  : QStringLiteral("border:1px solid #d29922"));
 			  input->setToolTip(problems.join('\n'));
 			  if (sent)
 				  input->clear();

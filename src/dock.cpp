@@ -46,7 +46,10 @@ PowrstreamDock::PowrstreamDock(QWidget *parent) : QWidget(parent)
 	// Signed out.
 	auto *out = new QWidget(pages);
 	auto *ol = new QVBoxLayout(out);
-	auto *intro = new QLabel(QStringLiteral("Go live everywhere from OBS: sign in to Powrstream (or create your account) in your browser."), out);
+	auto *intro = new QLabel(
+		QStringLiteral(
+			"Go live everywhere from OBS: sign in to Powrstream (or create your account) in your browser."),
+		out);
 	intro->setWordWrap(true);
 	ol->addWidget(intro);
 	signInButton = new QPushButton(QStringLiteral("Sign in to Powrstream"), out);
@@ -135,18 +138,19 @@ PowrstreamDock::PowrstreamDock(QWidget *parent) : QWidget(parent)
 		if (!why.isEmpty())
 			setStatus(why, true);
 	});
-	connect(&browser, &BrowserSignIn::code, this, [this](const QString &code, const QString &verifier, const QString &redirect) {
-		setStatus(QStringLiteral("Signing in…"));
-		api.exchange(code, verifier, redirect, [this](bool ok, const QString &why) {
-			if (!ok) {
-				setStatus(why, true);
-				return;
-			}
-			setStatus(QString());
-			showState();
-			loadChannels();
+	connect(&browser, &BrowserSignIn::code, this,
+		[this](const QString &code, const QString &verifier, const QString &redirect) {
+			setStatus(QStringLiteral("Signing in…"));
+			api.exchange(code, verifier, redirect, [this](bool ok, const QString &why) {
+				if (!ok) {
+					setStatus(why, true);
+					return;
+				}
+				setStatus(QString());
+				showState();
+				loadChannels();
+			});
 		});
-	});
 	connect(&browser, &BrowserSignIn::failed, this, [this](const QString &why) { setStatus(why, true); });
 	connect(&poll, &QTimer::timeout, this, &PowrstreamDock::waitReady);
 	poll.setInterval(3000);
@@ -215,9 +219,12 @@ void PowrstreamDock::showState()
 	overlayButton->setEnabled(picked);
 	chatButton->setEnabled(picked);
 	// Stop: OBS's stream (and then the channel, as chosen), or the channel alone when OBS is not streaming.
-	const bool channelUp = lastState == QLatin1String("running") || lastState == QLatin1String("starting") || lastState == QLatin1String("error");
-	stopButton->setEnabled(!stopping && lastState != QLatin1String("stopping") && (obs_frontend_streaming_active() || (picked && channelUp)));
-	stopButton->setText(stopping || lastState == QLatin1String("stopping") ? QStringLiteral("Stopping…") : QStringLiteral("Stop"));
+	const bool channelUp = lastState == QLatin1String("running") || lastState == QLatin1String("starting") ||
+			       lastState == QLatin1String("error");
+	stopButton->setEnabled(!stopping && lastState != QLatin1String("stopping") &&
+			       (obs_frontend_streaming_active() || (picked && channelUp)));
+	stopButton->setText(stopping || lastState == QLatin1String("stopping") ? QStringLiteral("Stopping…")
+									       : QStringLiteral("Stop"));
 }
 
 void PowrstreamDock::setStatus(const QString &text, bool error)
@@ -254,7 +261,8 @@ void PowrstreamDock::signIn()
 		setStatus(QStringLiteral("Could not wait for the browser's answer (no free local port)."), true);
 		return;
 	}
-	setStatus(QStringLiteral("Continue in your browser: sign in (or create your account) and allow Powrstream for OBS."));
+	setStatus(QStringLiteral(
+		"Continue in your browser: sign in (or create your account) and allow Powrstream for OBS."));
 }
 
 void PowrstreamDock::loadChannels()
@@ -267,51 +275,58 @@ void PowrstreamDock::loadChannels()
 		}
 		const QJsonObject s = doc.object();
 		const QJsonArray accounts = s.value("accounts").toArray();
-		const QString account = accounts.isEmpty() ? QString() : accounts.first().toObject().value("name").toString();
+		const QString account = accounts.isEmpty() ? QString()
+							   : accounts.first().toObject().value("name").toString();
 		who->setText(QStringLiteral("Signed in as %1%2")
-				     .arg(s.value("user").toObject().value("email").toString(), account.isEmpty() ? QString() : QStringLiteral(", account %1").arg(account)));
+				     .arg(s.value("user").toObject().value("email").toString(),
+					  account.isEmpty() ? QString() : QStringLiteral(", account %1").arg(account)));
 	});
-	api.call("GET", "/api/v1/channels?account=" + api.tokens.account, {}, [this](int code, const QJsonDocument &doc, const QString &err) {
-		if (code != 200) {
-			setStatus(err, true);
-			return;
-		}
-		const QString keep = channelID().isEmpty() ? readyChannel : channelID();
-		channels->blockSignals(true);
-		channels->clear();
-		for (const QJsonValue &v : doc.object().value("channels").toArray()) {
-			const QJsonObject c = v.toObject();
-			const QString state = c.value("observedState").toString();
-			channels->addItem(QStringLiteral("%1 (%2)").arg(c.value("name").toString(), state), c.value("id").toString());
-		}
-		const int i = channels->findData(keep);
-		if (i >= 0)
-			channels->setCurrentIndex(i);
-		channels->blockSignals(false);
-		setStatus(channels->count() == 0 ? QStringLiteral("No channels yet: create one.") : QString());
-		save();
-		showState();
-		chat->setChannel(channelID());
-		refreshStatus();
-	});
+	api.call("GET", "/api/v1/channels?account=" + api.tokens.account, {},
+		 [this](int code, const QJsonDocument &doc, const QString &err) {
+			 if (code != 200) {
+				 setStatus(err, true);
+				 return;
+			 }
+			 const QString keep = channelID().isEmpty() ? readyChannel : channelID();
+			 channels->blockSignals(true);
+			 channels->clear();
+			 for (const QJsonValue v : doc.object().value("channels").toArray()) {
+				 const QJsonObject c = v.toObject();
+				 const QString state = c.value("observedState").toString();
+				 channels->addItem(QStringLiteral("%1 (%2)").arg(c.value("name").toString(), state),
+						   c.value("id").toString());
+			 }
+			 const int i = channels->findData(keep);
+			 if (i >= 0)
+				 channels->setCurrentIndex(i);
+			 channels->blockSignals(false);
+			 setStatus(channels->count() == 0 ? QStringLiteral("No channels yet: create one.") : QString());
+			 save();
+			 showState();
+			 chat->setChannel(channelID());
+			 refreshStatus();
+		 });
 }
 
 void PowrstreamDock::newChannel()
 {
 	bool ok = false;
-	const QString name = QInputDialog::getText(this, QStringLiteral("New Powrstream channel"), QStringLiteral("Channel name"), QLineEdit::Normal,
+	const QString name = QInputDialog::getText(this, QStringLiteral("New Powrstream channel"),
+						   QStringLiteral("Channel name"), QLineEdit::Normal,
 						   QStringLiteral("My stream"), &ok)
 				     .trimmed();
 	if (!ok || name.isEmpty())
 		return;
-	api.call("POST", "/api/v1/channels", {{"accountId", api.tokens.account}, {"name", name}, {"destinations", QJsonArray()}},
+	api.call("POST", "/api/v1/channels",
+		 {{"accountId", api.tokens.account}, {"name", name}, {"destinations", QJsonArray()}},
 		 [this](int code, const QJsonDocument &doc, const QString &err) {
 			 if (code / 100 != 2) {
 				 setStatus(err, true);
 				 return;
 			 }
 			 readyChannel = doc.object().value("id").toString();
-			 setStatus(QStringLiteral("Channel created. Add where it streams (YouTube, Twitch…) with Destinations…"));
+			 setStatus(QStringLiteral(
+				 "Channel created. Add where it streams (YouTube, Twitch…) with Destinations…"));
 			 loadChannels();
 		 });
 }
@@ -344,39 +359,44 @@ void PowrstreamDock::goLive()
 	goingLive = true;
 	showState();
 	setStatus(QStringLiteral("Checking the channel…"));
-	api.call("GET", "/api/v1/channels/" + id, {}, [this, id](int code, const QJsonDocument &doc, const QString &err) {
-		if (code != 200) {
-			goingLive = false;
-			showState();
-			setStatus(err, true);
-			return;
-		}
-		const QJsonObject c = doc.object();
-		const QString state = c.value("observedState").toString();
-		if (state == QLatin1String("running") || state == QLatin1String("starting")) {
-			pollUntil = QDateTime::currentDateTime().addSecs(600);
-			waitReady();
-			poll.start();
-			return;
-		}
-		if (c.value("destinations").toArray().isEmpty()) {
-			goingLive = false;
-			showState();
-			setStatus(QStringLiteral("This channel has no destinations yet: add them with Destinations…"), true);
-			return;
-		}
-		setStatus(QStringLiteral("Starting your Powrstream channel… (about a minute; it is billed while it runs)"));
-		api.call("POST", "/api/v1/channels/" + id + "/start", {}, [this](int code, const QJsonDocument &, const QString &err) {
-			if (code / 100 != 2) {
-				goingLive = false;
-				showState();
-				setStatus(err, true);
-				return;
-			}
-			pollUntil = QDateTime::currentDateTime().addSecs(600);
-			poll.start();
-		});
-	});
+	api.call("GET", "/api/v1/channels/" + id, {},
+		 [this, id](int code, const QJsonDocument &doc, const QString &err) {
+			 if (code != 200) {
+				 goingLive = false;
+				 showState();
+				 setStatus(err, true);
+				 return;
+			 }
+			 const QJsonObject c = doc.object();
+			 const QString state = c.value("observedState").toString();
+			 if (state == QLatin1String("running") || state == QLatin1String("starting")) {
+				 pollUntil = QDateTime::currentDateTime().addSecs(600);
+				 waitReady();
+				 poll.start();
+				 return;
+			 }
+			 if (c.value("destinations").toArray().isEmpty()) {
+				 goingLive = false;
+				 showState();
+				 setStatus(QStringLiteral(
+						   "This channel has no destinations yet: add them with Destinations…"),
+					   true);
+				 return;
+			 }
+			 setStatus(QStringLiteral(
+				 "Starting your Powrstream channel… (about a minute; it is billed while it runs)"));
+			 api.call("POST", "/api/v1/channels/" + id + "/start", {},
+				  [this](int code, const QJsonDocument &, const QString &err) {
+					  if (code / 100 != 2) {
+						  goingLive = false;
+						  showState();
+						  setStatus(err, true);
+						  return;
+					  }
+					  pollUntil = QDateTime::currentDateTime().addSecs(600);
+					  poll.start();
+				  });
+		 });
 }
 
 void PowrstreamDock::waitReady()
@@ -401,7 +421,9 @@ void PowrstreamDock::waitReady()
 			poll.stop();
 			goingLive = false;
 			showState();
-			setStatus(QStringLiteral("The channel could not start: %1").arg(c.value("session").toObject().value("detail").toString(state)), true);
+			setStatus(QStringLiteral("The channel could not start: %1")
+					  .arg(c.value("session").toObject().value("detail").toString(state)),
+				  true);
 			return;
 		}
 		// Ready means running: the ingest address appears before the encoder takes video (AWS refuses it until then).
@@ -410,29 +432,31 @@ void PowrstreamDock::waitReady()
 			return;
 		}
 		poll.stop();
-		api.call("GET", "/api/v1/channels/" + id + "/ingest?key=obs", {}, [this, id](int code, const QJsonDocument &doc, const QString &err) {
-			if (code != 200) {
-				goingLive = false;
-				showState();
-				setStatus(err, true);
-				return;
-			}
-			fillOBS(doc.object());
-			readyAt = QDateTime::currentDateTime();
-			readyChannel = id;
-			save();
-			setStatus(QStringLiteral("Going live…"));
-			const int gen = ++startGeneration;
-			obs_frontend_streaming_start();
-			// If OBS neither starts nor stops within a minute, let the user try again.
-			QTimer::singleShot(60000, this, [this, gen]() {
-				if (goingLive && gen == startGeneration && !obs_frontend_streaming_active()) {
-					goingLive = false;
-					setStatus(QStringLiteral("OBS did not start streaming. Try again."), true);
-					showState();
-				}
-			});
-		});
+		api.call("GET", "/api/v1/channels/" + id + "/ingest?key=obs", {},
+			 [this, id](int code, const QJsonDocument &doc, const QString &err) {
+				 if (code != 200) {
+					 goingLive = false;
+					 showState();
+					 setStatus(err, true);
+					 return;
+				 }
+				 fillOBS(doc.object());
+				 readyAt = QDateTime::currentDateTime();
+				 readyChannel = id;
+				 save();
+				 setStatus(QStringLiteral("Going live…"));
+				 const int gen = ++startGeneration;
+				 obs_frontend_streaming_start();
+				 // If OBS neither starts nor stops within a minute, let the user try again.
+				 QTimer::singleShot(60000, this, [this, gen]() {
+					 if (goingLive && gen == startGeneration && !obs_frontend_streaming_active()) {
+						 goingLive = false;
+						 setStatus(QStringLiteral("OBS did not start streaming. Try again."),
+							   true);
+						 showState();
+					 }
+				 });
+			 });
 	});
 }
 
@@ -477,18 +501,19 @@ void PowrstreamDock::stopChannel()
 	stopping = true;
 	showState();
 	setStatus(QStringLiteral("Stopping the Powrstream channel…"));
-	api.call("POST", "/api/v1/channels/" + id + "/stop", {}, [this](int code, const QJsonDocument &doc, const QString &err) {
-		readyAt = QDateTime();
-		if (code / 100 != 2) {
-			stopping = false;
-			setStatus(err, true);
-			showState();
-			return;
-		}
-		showChannelState(doc.object());
-		setStatus(QStringLiteral("Stopping… the channel stops being billed once it has stopped."));
-		statusTimer.start(3000); // follow it until stopped
-	});
+	api.call("POST", "/api/v1/channels/" + id + "/stop", {},
+		 [this](int code, const QJsonDocument &doc, const QString &err) {
+			 readyAt = QDateTime();
+			 if (code / 100 != 2) {
+				 stopping = false;
+				 setStatus(err, true);
+				 showState();
+				 return;
+			 }
+			 showChannelState(doc.object());
+			 setStatus(QStringLiteral("Stopping… the channel stops being billed once it has stopped."));
+			 statusTimer.start(3000); // follow it until stopped
+		 });
 }
 
 static QString stateLabel(const QString &s)
@@ -519,7 +544,7 @@ void PowrstreamDock::showChannelState(const QJsonObject &c)
 	const QJsonArray dests = c.value("destinations").toArray();
 	int live = 0;
 	QString problem;
-	for (const QJsonValue &v : dests) {
+	for (const QJsonValue v : dests) {
 		const QJsonObject d = v.toObject();
 		if (!d.value("enabled").toBool(true))
 			continue;
@@ -538,7 +563,8 @@ void PowrstreamDock::showChannelState(const QJsonObject &c)
 	if (state == QLatin1String("error") && !detail.isEmpty())
 		text += QStringLiteral("<br>") + detail.toHtmlEscaped();
 	if (!problem.isEmpty())
-		text += QStringLiteral("<br><span style='color:#e5534b'>") + problem.toHtmlEscaped() + QStringLiteral("</span>");
+		text += QStringLiteral("<br><span style='color:#e5534b'>") + problem.toHtmlEscaped() +
+			QStringLiteral("</span>");
 	channelState->setText(text);
 	chat->setRunning(state == QLatin1String("running") || state == QLatin1String("starting"));
 	// The channel's name in the list carries its state too.
@@ -568,11 +594,15 @@ void PowrstreamDock::frontendEvent(enum obs_frontend_event event)
 	case OBS_FRONTEND_EVENT_STREAMING_STARTING:
 		// OBS's own Start Streaming on the Powrstream settings, while the channel may not be running: hold it, start the
 		// channel, then stream (fresh settings within 10 minutes are trusted).
-		if (!goingLive && api.signedIn() && usingOurService() && (stopping || lastState == QLatin1String("stopping"))) {
+		if (!goingLive && api.signedIn() && usingOurService() &&
+		    (stopping || lastState == QLatin1String("stopping"))) {
 			heldStart = true;
 			QTimer::singleShot(0, this, [this]() {
 				obs_frontend_streaming_stop();
-				setStatus(QStringLiteral("The Powrstream channel is still stopping: start streaming again once it has stopped."), true);
+				setStatus(
+					QStringLiteral(
+						"The Powrstream channel is still stopping: start streaming again once it has stopped."),
+					true);
 			});
 			break;
 		}
@@ -580,7 +610,8 @@ void PowrstreamDock::frontendEvent(enum obs_frontend_event event)
 		    !(lastState == QLatin1String("running") && readyChannel == channelID() && readyAt.isValid() &&
 		      readyAt.secsTo(QDateTime::currentDateTime()) < 600)) {
 			heldStart = true;
-			setStatus(QStringLiteral("Starting the Powrstream channel first; OBS starts streaming once it is live."));
+			setStatus(QStringLiteral(
+				"Starting the Powrstream channel first; OBS starts streaming once it is live."));
 			QTimer::singleShot(0, this, [this]() {
 				obs_frontend_streaming_stop();
 				goLive();
@@ -603,7 +634,10 @@ void PowrstreamDock::frontendEvent(enum obs_frontend_event event)
 		if (goingLive) {
 			// OBS stopped while the plugin was starting it: the connection failed (OBS says why).
 			goingLive = false;
-			setStatus(QStringLiteral("OBS could not connect to the channel. Wait until it shows Live, then try again."), true);
+			setStatus(
+				QStringLiteral(
+					"OBS could not connect to the channel. Wait until it shows Live, then try again."),
+				true);
 			showState();
 			break;
 		}
@@ -649,21 +683,23 @@ void PowrstreamDock::addOverlay()
 		obs_data_release(s);
 		obs_source_release(scene);
 	};
-	api.call("GET", "/api/v1/channels/" + id + "/chat/overlay", {}, [this, id, add](int code, const QJsonDocument &doc, const QString &err) {
-		if (code != 200) {
-			setStatus(err, true);
-			return;
-		}
-		if (doc.object().value("enabled").toBool()) {
-			add(doc.object().value("url").toString());
-			return;
-		}
-		api.call("POST", "/api/v1/channels/" + id + "/chat/overlay", {}, [this, add](int code, const QJsonDocument &doc, const QString &err) {
-			if (code != 200) {
-				setStatus(err, true);
-				return;
-			}
-			add(doc.object().value("url").toString());
-		});
-	});
+	api.call("GET", "/api/v1/channels/" + id + "/chat/overlay", {},
+		 [this, id, add](int code, const QJsonDocument &doc, const QString &err) {
+			 if (code != 200) {
+				 setStatus(err, true);
+				 return;
+			 }
+			 if (doc.object().value("enabled").toBool()) {
+				 add(doc.object().value("url").toString());
+				 return;
+			 }
+			 api.call("POST", "/api/v1/channels/" + id + "/chat/overlay", {},
+				  [this, add](int code, const QJsonDocument &doc, const QString &err) {
+					  if (code != 200) {
+						  setStatus(err, true);
+						  return;
+					  }
+					  add(doc.object().value("url").toString());
+				  });
+		 });
 }

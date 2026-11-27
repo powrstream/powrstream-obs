@@ -54,7 +54,8 @@ void PowrstreamApi::send(const QString &method, const QString &path, const QJson
 				if (ok)
 					send(method, path, body, true, done);
 				else
-					done(401, QJsonDocument(), QStringLiteral("Your Powrstream sign-in has expired: sign in again."));
+					done(401, QJsonDocument(),
+					     QStringLiteral("Your Powrstream sign-in has expired: sign in again."));
 			});
 			return;
 		}
@@ -62,7 +63,8 @@ void PowrstreamApi::send(const QString &method, const QString &path, const QJson
 			done(0, doc, QStringLiteral("Powrstream is not reachable: ") + reply->errorString());
 			return;
 		}
-		done(status, doc, status >= 400 ? errorText(doc, QStringLiteral("Powrstream answered %1").arg(status)) : QString());
+		done(status, doc,
+		     status >= 400 ? errorText(doc, QStringLiteral("Powrstream answered %1").arg(status)) : QString());
 	});
 }
 
@@ -90,7 +92,8 @@ void PowrstreamApi::tokenRequest(const QJsonObject &body, std::function<void(boo
 	});
 }
 
-void PowrstreamApi::exchange(const QString &code, const QString &verifier, const QString &redirect, std::function<void(bool, QString)> done)
+void PowrstreamApi::exchange(const QString &code, const QString &verifier, const QString &redirect,
+			     std::function<void(bool, QString)> done)
 {
 	tokenRequest({{"grant_type", "authorization_code"},
 		      {"client_id", kClientID},
@@ -118,7 +121,8 @@ void PowrstreamApi::signOut()
 	if (!tokens.refresh.isEmpty()) {
 		QNetworkRequest req(QUrl(base + QStringLiteral("/api/v1/auth/oauth/revoke")));
 		req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-		QNetworkReply *reply = net.post(req, QJsonDocument(QJsonObject{{"token", tokens.refresh}}).toJson(QJsonDocument::Compact));
+		QNetworkReply *reply = net.post(
+			req, QJsonDocument(QJsonObject{{"token", tokens.refresh}}).toJson(QJsonDocument::Compact));
 		connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
 	}
 	tokens = Tokens();

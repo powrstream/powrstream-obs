@@ -39,13 +39,16 @@ bool BrowserSignIn::start(const QString &base)
 	verifier = randomString(48);
 	state = randomString(16);
 	redirect = QStringLiteral("http://127.0.0.1:%1/callback").arg(server.serverPort());
-	const QByteArray challenge =
-		QCryptographicHash::hash(verifier.toLatin1(), QCryptographicHash::Sha256).toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals);
+	const QByteArray challenge = QCryptographicHash::hash(verifier.toLatin1(), QCryptographicHash::Sha256)
+					     .toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals);
 	// Every value fully percent-encoded: proxies' "common exploits" rules reject a query with "=http://" in it (the
 	// loopback redirect), and http%3A%2F%2F… means the same.
-	auto enc = [](const QString &v) { return QString::fromLatin1(QUrl::toPercentEncoding(v)); };
-	const QString query = QStringLiteral("client_id=obs&redirect_uri=%1&code_challenge=%2&code_challenge_method=S256&state=%3")
-				      .arg(enc(redirect), enc(QString::fromLatin1(challenge)), enc(state));
+	auto enc = [](const QString &v) {
+		return QString::fromLatin1(QUrl::toPercentEncoding(v));
+	};
+	const QString query =
+		QStringLiteral("client_id=obs&redirect_uri=%1&code_challenge=%2&code_challenge_method=S256&state=%3")
+			.arg(enc(redirect), enc(QString::fromLatin1(challenge)), enc(state));
 	const QUrl url = QUrl::fromEncoded((base + QStringLiteral("/connect?") + query).toUtf8(), QUrl::StrictMode);
 	QDesktopServices::openUrl(url);
 	// Give up after 15 minutes (the consent page keeps the request 30).
@@ -66,15 +69,19 @@ void BrowserSignIn::cancel()
 
 static void answer(QTcpSocket *s, bool ok, const QString &msg)
 {
-	const QByteArray html = QStringLiteral("<!doctype html><html><head><meta charset=\"utf-8\"><title>Powrstream</title>"
-					       "<style>body{font:16px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;"
-					       "height:100vh;margin:0;background:#f5f6f8;color:#1b1f24}main{max-width:26rem;padding:28px;background:#fff;"
-					       "border-radius:12px;border:1px solid #e1e4e8}h1{font-size:20px;color:%1}</style></head><body><main>"
-					       "<h1>%2</h1><p>%3</p></main></body></html>")
-				       .arg(ok ? "#15803d" : "#c62828", ok ? "You're signed in" : "The sign-in didn't finish", msg.toHtmlEscaped())
-				       .toUtf8();
-	s->write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: " +
-		 QByteArray::number(html.size()) + "\r\n\r\n" + html);
+	const QByteArray html =
+		QStringLiteral(
+			"<!doctype html><html><head><meta charset=\"utf-8\"><title>Powrstream</title>"
+			"<style>body{font:16px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;"
+			"height:100vh;margin:0;background:#f5f6f8;color:#1b1f24}main{max-width:26rem;padding:28px;background:#fff;"
+			"border-radius:12px;border:1px solid #e1e4e8}h1{font-size:20px;color:%1}</style></head><body><main>"
+			"<h1>%2</h1><p>%3</p></main></body></html>")
+			.arg(ok ? "#15803d" : "#c62828", ok ? "You're signed in" : "The sign-in didn't finish",
+			     msg.toHtmlEscaped())
+			.toUtf8();
+	s->write(
+		"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: " +
+		QByteArray::number(html.size()) + "\r\n\r\n" + html);
 	s->flush();
 	s->disconnectFromHost();
 }
@@ -98,11 +105,14 @@ void BrowserSignIn::onConnection()
 			}
 			const QUrlQuery q(url);
 			if (answered) {
-				answer(s, true, QStringLiteral("Go back to OBS: the Powrstream dock is signed in. You can close this tab."));
+				answer(s, true,
+				       QStringLiteral(
+					       "Go back to OBS: the Powrstream dock is signed in. You can close this tab."));
 				return;
 			}
 			if (q.queryItemValue("state") != state) {
-				answer(s, false, QStringLiteral("This answer is not for this sign-in. Start again from OBS."));
+				answer(s, false,
+				       QStringLiteral("This answer is not for this sign-in. Start again from OBS."));
 				return;
 			}
 			const QString err = q.queryItemValue("error");
@@ -110,11 +120,15 @@ void BrowserSignIn::onConnection()
 			answered = true;
 			cancel();
 			if (!err.isEmpty() || c.isEmpty()) {
-				answer(s, false, QStringLiteral("The connection was cancelled. You can close this tab and try again from OBS."));
+				answer(s, false,
+				       QStringLiteral(
+					       "The connection was cancelled. You can close this tab and try again from OBS."));
 				emit failed(QStringLiteral("The sign-in was cancelled."));
 				return;
 			}
-			answer(s, true, QStringLiteral("Go back to OBS: the Powrstream dock is signed in. You can close this tab."));
+			answer(s, true,
+			       QStringLiteral(
+				       "Go back to OBS: the Powrstream dock is signed in. You can close this tab."));
 			emit code(c, verifier, redirect);
 		});
 	}
