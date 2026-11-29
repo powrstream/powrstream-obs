@@ -8,13 +8,16 @@ The plugin:
 
 Stopping can stop the channel too. It can also add your channel's chat to your scene as an overlay.
 
-**Status:** beta, Windows and Linux (macOS is being tested). The builds are not signed yet. Download and install
+**Status:** beta, Windows, macOS and Linux. The builds are not signed yet. Download and install
 steps: [powr.stream/help/obs-plugin](https://powr.stream/help/obs-plugin).
 
 ## Install
 
 - **Windows** (`powrstream-obs-<version>-windows-x64.zip`): close OBS and copy the zip's `powrstream-obs` folder into
   `C:\ProgramData\obs-studio\plugins\`, so that `...\plugins\powrstream-obs\bin\64bit\powrstream-obs.dll` exists.
+- **macOS 12+**, Apple silicon or Intel (`powrstream-obs-<version>-macos-universal.pkg`): open the package; it installs
+  for the current user in `~/Library/Application Support/obs-studio/plugins/`. It isn't signed yet: if macOS refuses to
+  open it, use **System Settings → Privacy & Security → Open Anyway**.
 - **Ubuntu 24.04+** with OBS from the official PPA (`powrstream-obs-<version>-x86_64-linux-gnu.deb`):
   `sudo apt install ./powrstream-obs-<version>-x86_64-linux-gnu.deb`. Flatpak and Snap OBS are not supported yet.
 
